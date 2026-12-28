@@ -1,0 +1,45 @@
+name: Palomar mechanical preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      relationship:
+        description: "Select the statement that applies to you"
+        required: true
+        type: choice
+        default: "Select a relationship"
+        options:
+          - "Select a relationship"
+          - "I am a responsible author or maintainer"
+          - "I have approval from a responsible author or maintainer"
+
+permissions:
+  contents: read
+
+jobs:
+  check-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check names and the selected relationship
+        env:
+          RELATIONSHIP: ${{ inputs.relationship }}
+        run: python3 scripts/check_submission.py "$RELATIONSHIP"
+      - name: Check Lean sources
+        run: python3 scripts/check_sources.py
+
+  palomar-preflight:
+    needs: check-inputs
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
+      request_id: preflight001
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: >-
+        {"comparator_config_path":"comparator.json","authorization_relationship":${{ toJSON(inputs.relationship) }}}

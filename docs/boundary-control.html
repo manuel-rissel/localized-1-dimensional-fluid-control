@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Boundary control · Navier–Stokes</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fbfaf6;--ink:#152e37;--muted:#52686c;--line:#d1dcd7;--sea:#006e69;--tint:#e7f4ef;--gap:clamp(15px,2.7vh,29px);--serif:Georgia,'Times New Roman',serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,fieldset,legend{padding:0;margin:0;border:0}
+button,input{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{border:none;background:none;display:inline-flex;align-items:center;justify-content:center;padding:0;gap:7px;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #12898d;outline-offset:4px}
+button:active{transform:translateY(1px)}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{max-width:1112px;margin:auto;padding:clamp(20px,3.7vh,42px) 42px 18px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:clamp(16px,2.7vh,28px)}
+.topline{display:flex;align-items:center;gap:10px;color:var(--sea);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.topline svg{width:32px;height:16px;stroke-width:1.8}
+h1{font:normal clamp(36px,4.1vw,53px)/1.08 var(--serif);letter-spacing:-.045em;margin:6px 0}
+header p{color:var(--muted);font-size:15px}
+strong{color:var(--ink);font-weight:600}
+.quiet{border:1px solid #bfceca;background:#fff9;border-radius:30px;font-size:14px;font-weight:550}
+.quiet:hover,.tool:hover{background:var(--tint);color:var(--sea)}
+.notes{padding:10px 15px}
+.notes svg{width:17px;height:17px}
+.layout{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(329px,1fr);align-items:center;gap:clamp(24px,4.5vw,70px);padding:var(--gap) 0}
+.panel{display:grid;gap:var(--gap);border-left:1px solid var(--line);padding:2px 0 2px clamp(24px,3.5vw,50px);min-width:0}
+.scene{min-width:0;position:relative;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.stage{position:relative;isolation:isolate;width:min(100%,max(400px,62vh));aspect-ratio:1}
+#flow{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none}
+#flow:active{cursor:grabbing}
+#progress{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);border:1px solid var(--line);border-radius:40px;font-size:13px;font-weight:600;padding:8px 16px}
+#progress[hidden]{display:none}
+.tool{width:36px;height:36px;flex:none;border-radius:22px;color:var(--muted);font-size:13px;font-weight:520}
+.stage .tool{position:absolute;top:0}
+.rotate{left:0}
+.inspect{right:0;width:auto;padding:0 9px;gap:5px}
+.inspect[aria-pressed=true]{color:#fff;background:var(--sea)}
+.inspect svg{width:17px;height:17px}
+.legend,.scale{display:flex;align-items:center;justify-content:center;gap:10px}
+#viewLabel{color:var(--sea)}.legend{font-size:13px;color:var(--muted);margin-top:-13px}
+i{font:italic 1.12em var(--serif)}
+.scale{gap:6px;font-weight:500}
+.scale b{display:block;width:105px;height:7px;border-radius:6px;background:linear-gradient(to right,#133868,#08789c,#52bfc4,#f0f1df,#ffb65b,#ea5a34,#9f2041)}
+.player{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding-top:12px;margin-top:auto}
+#play{color:white;background:var(--sea);height:48px;width:48px;border-radius:50%;flex:none}
+#play:hover{background:#005956}
+#play svg{width:22px;height:22px}
+.tri{fill:currentColor}
+.pause{stroke-width:4}
+#play:not(.playing) .pause,#play.playing .tri{display:none}
+#time{margin:0 6px;width:100%;min-width:40px;height:30px;flex:1;appearance:none;-webkit-appearance:none;background:transparent;--fill:0%;--track:linear-gradient(90deg,var(--sea) var(--fill),#d4ded9 var(--fill));touch-action:pan-y}
+#time::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:var(--track)}
+#time::-moz-range-track{height:5px;border-radius:5px;background:var(--track)}
+#time::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--sea);border:2px solid var(--paper);box-shadow:0 0 0 1px var(--sea);margin-top:-5.5px}
+#time::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--sea);border:2px solid var(--paper);box-shadow:0 0 0 1px var(--sea)}
+output,.speed{white-space:nowrap;font-variant-numeric:tabular-nums}
+#timeLabel{width:61px;font-size:14px;text-align:right}
+.speed{min-width:48px;height:32px;margin-left:5px;font-size:13px}
+legend,h2{font-size:16px;line-height:1.3;font-weight:620;letter-spacing:-.01em}
+fieldset{min-width:0}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.choices button{display:flex;flex-direction:column;gap:5px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:12px;background:#fffeffba;font-size:13px;letter-spacing:-.015em;font-weight:550;position:relative}
+.choices button:hover{border-color:#6baba4}
+.choices button[aria-pressed=true]{border-color:var(--sea);box-shadow:inset 0 0 0 .75px var(--sea);background:#eaf5f0;color:#005d59}
+.choices button[aria-pressed=true]:before{content:'';position:absolute;top:9px;right:9px;width:6px;height:6px;background:var(--sea);border-radius:50%}
+.choices canvas{display:block;width:clamp(47px,7.2vh,68px);max-width:76%;height:auto;aspect-ratio:1}
+.chart,.scores{border-top:1px solid var(--line);padding-top:calc(var(--gap)*.8)}
+.head,.flux{display:flex;justify-content:space-between;align-items:center}
+.scores h2 i{font-size:1em}.head i{margin-left:3px;font-weight:normal}
+#drive{color:var(--sea);font-size:13px;font-weight:650;min-height:30px}
+#drive b{display:block;width:36px;height:21px;border-radius:12px;background:var(--sea);padding:3px}
+#drive b:after{content:'';display:block;width:15px;height:15px;border-radius:100%;background:white;transform:translateX(15px);transition:transform .16s ease}
+#drive[aria-checked=false]{color:var(--muted)}
+#drive[aria-checked=false] b{background:#889899}
+#drive[aria-checked=false] b:after{transform:translateX(0)}
+#pulse{width:100%;height:clamp(60px,9vh,95px);display:block;cursor:crosshair;touch-action:none}
+.plot{margin:5px 0 2px}
+.flux{font-size:13px;color:var(--muted)}
+#value{font-variant-numeric:tabular-nums;color:var(--ink)}
+#direction{font-size:13px}
+.help{display:inline-flex;vertical-align:middle;width:22px;height:22px;margin-left:1px}
+.help svg{height:17px;width:17px}
+.compare{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}
+.compare>div{display:flex;align-items:flex-start;flex-direction:column;gap:1px}
+.compare>div+div{border-left:1px solid var(--line);padding-left:clamp(18px,3vw,36px)}
+.compare span{font-size:13px;color:var(--muted);white-space:nowrap}
+.compare output{font-size:clamp(23px,3.9vh,34px);line-height:1.15;letter-spacing:-.045em;white-space:nowrap;color:#647579;font-weight:450}
+.compare .active output{color:var(--sea);font-weight:600}
+.compare .active span{color:var(--sea)}
+footer{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:14px;gap:10px}
+dialog{width:min(566px,93vw);max-height:85vh;border:1px solid var(--line);padding:0;overflow:hidden;background:var(--paper);color:var(--ink);border-radius:20px;line-height:1.55;box-shadow:0 30px 95px #0f2f3420}
+dialog::backdrop{background:#0d293654;backdrop-filter:blur(4px)}
+dialog[open]{display:flex;flex-direction:column}
+.dialogHead{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 14px 32px;gap:12px;border-bottom:1px solid var(--line)}
+.dialogHead form{display:flex}
+.details{padding:10px 32px 30px;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scroll-padding-top:14px}
+.details:focus-visible{outline:2px solid var(--sea);outline-offset:-4px}
+.law span{display:inline-block;margin:0 7px}
+dialog h2{font:30px var(--serif);letter-spacing:-.03em}
+h3{font-size:16px;margin-top:21px}
+dialog p{margin-top:9px;color:#344e53}
+.credit{border-left:3px solid var(--sea);padding:1px 0 1px 13px;margin:10px 0 17px;font-size:14px;font-weight:540;color:var(--ink)}
+.law{font-size:17px;font-family:var(--serif);text-align:center;background:var(--tint);padding:10px;border-radius:7px}
+@media(min-width:821px) and (max-height:810px){
+  :root{--gap:15px}
+  main{padding-top:17px}h1{font-size:38px;margin:3px 0}
+  header{padding-bottom:15px}
+  .choices{margin-top:8px}.choices button{padding:7px 4px 6px}
+  .scene{gap:6px}.player{margin-top:0}
+  .compare{margin-top:9px}
+}
+@media(min-width:821px) and (max-height:715px){
+  :root{--gap:11px}
+  .choices canvas{width:40px}.choices button{gap:2px}
+  .stage{width:min(100%,61vh)}
+  .topline{display:none}
+  .player{padding-top:5px}#pulse{height:52px}
+}
+@media(max-width:960px){main{padding-left:25px;padding-right:25px}.panel{padding-left:24px}.layout{gap:22px}}
+@media(max-width:820px){
+  main{max-width:640px;padding:20px 22px}
+  .layout{display:flex;flex-direction:column;gap:23px;padding-top:14px}
+  .scene,.panel{width:100%}
+  .scene{gap:6px}.stage{width:min(100%,460px)}.legend{margin-top:-12px}
+  .panel{grid-template-columns:1fr 1fr;padding:19px 0 0;border-left:0;border-top:1px solid var(--line);gap:16px}
+  .chart,.scores{grid-column:1/-1}
+  .player{margin-top:6px;padding-top:0}
+  .choices{gap:6px}.choices button{padding:8px 0 6px;font-size:12px}
+  .choices canvas{width:50px}
+  .notes{font-size:13px;padding:8px 10px}
+  footer{font-size:11px}
+  header{position:relative;display:block;padding-bottom:14px}
+  header p{font-size:14px}
+  .notes{position:absolute;right:0;top:5px}
+}
+@media(max-width:555px){
+  main{padding:16px}
+  .layout{gap:15px}.panel{grid-template-columns:1fr;gap:15px;padding-top:12px}
+  .chart{grid-row:1;border-top:0;padding-top:0}
+  #pulse{height:60px}
+  .stage{width:calc(100% + 18px)}.stage .tool{top:-5px}.rotate{left:8px}.inspect{right:4px}
+  .choices{margin-top:8px;gap:9px}.choices canvas{width:49px}.choices button{font-size:13px}
+  .legend{font-size:12px;margin-top:-12px}.scale b{width:82px}
+  .player{gap:4px}#timeLabel{font-size:13px;width:56px}
+  #play{height:42px;width:42px}
+  .speed{min-width:43px}
+  .topline{font-size:10px}
+  h1{font-size:clamp(26px,7.7vw,35px);margin:8px 0 6px}
+  .notes{font-size:11.5px;gap:4px;padding:6px 9px;top:-2px}
+  header p{font-size:13px;line-height:1.45}
+  footer{flex-direction:column;gap:2px}
+  .dialogHead{padding:14px 14px 10px 20px}dialog h2{font-size:25px}
+  .details{padding:5px 19px 20px;font-size:14px}
+  .law span{margin:0 4px}
+  .law{font-size:16px}
+}
+@media(max-width:370px){
+  .topline{letter-spacing:1.2px;font-size:9px}.topline svg{width:26px}
+  .notes{top:0;font-size:11px;padding:4px 8px}
+  .choices button{font-size:12px}.inspect{font-size:12px}
+  .legend{font-size:11px;gap:6px}.scale b{width:63px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <div class="topline"><svg viewBox="0 0 36 15" width="36" height="15" aria-hidden="true"><path d="M1 10C10 10 7 2 15 2S21 13 28 13C33 13 33 8 35 7"/><path d="M1 13C10 13 10 6 15 6S20 15 26 15M18 1C25 2 22 9 28 9C32 9 32 3 35 3"/></svg> Navier–Stokes</div>
+    <h1>Boundary control</h1>
+    <p>One signal drives two openings on just <strong>6.5% of the rim</strong>.</p>
+  </div>
+  <button class="notes quiet" id="notes" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1 0h2m-1-10v.35"/></svg>How it works</button>
+</header>
+<noscript>This numerical experiment needs JavaScript. Open the saved HTML file in a browser with JavaScript enabled.</noscript>
+<section class="layout" aria-label="Interactive numerical experiment">
+  <section class="scene" aria-label="Flow in a circular domain">
+    <div class="stage">
+      <canvas id="flow" width="860" height="860" role="img" aria-label="Circular fluid domain with two nearby openings. Colour shows the streamfunction and moving dots follow the velocity."></canvas>
+      <button class="tool rotate" id="rotate" title="Rotate the whole experiment by 45°" aria-label="Rotate the whole experiment by 45 degrees"><svg viewBox="0 0 24 24"><path d="M19 4v6h-6M5 20v-6h6M4.7 9A7.7 7.7 0 0 1 19 10M19.3 15A7.7 7.7 0 0 1 5 14"/></svg></button>
+      <button class="tool inspect" id="inspect" aria-pressed="false" title="View the target at full size" aria-label="View the target at full size"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>Target</span></button>
+      <div id="progress" role="status">Computing flow…</div>
+    </div>
+    <div class="legend"><span><strong id="viewLabel" hidden>Target · </strong>Streamfunction <i>ψ</i></span><span class="scale" aria-label="Blue for negative, cream for zero and red for positive">− <b></b> +</span></div>
+    <div class="player">
+      <button id="play" aria-label="Play" title="Play or pause"><svg viewBox="0 0 24 24" class="tri"><path d="M7 4L20 12L7 20Z"/></svg><svg viewBox="0 0 24 24" class="pause"><path d="M7.5 5v14m9-14v14"/></svg></button>
+      <button id="reset" class="tool" title="Return to the initial flow" aria-label="Return to the initial flow"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 .8 6"/></svg></button>
+      <input id="time" type="range" min="0" max="6" step=".001" value="0" aria-label="Simulation time">
+      <output aria-live="off" id="timeLabel" for="time">0.00 / 6</output>
+      <button id="speed" class="speed quiet" title="Change playback speed" aria-label="Playback speed, 1 times">1×</button>
+    </div>
+  </section>
+  <section class="panel" aria-label="Flow selection and control">
+    <fieldset>
+      <legend>Initial flow</legend>
+      <div class="choices" id="initial"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Target flow</legend>
+      <div class="choices" id="target"></div>
+    </fieldset>
+    <section class="chart" aria-label="Control amplitude">
+      <div class="head">
+        <h2>Control <i>α(t)</i></h2>
+        <button role="switch" aria-checked="true" aria-label="Boundary control" id="drive"><span>On</span><b></b></button>
+      </div>
+      <div class="plot"><canvas id="pulse" width="700" height="150" role="img" aria-label="Eight smooth pulses of the scalar amplitude over the whole experiment. Select a time on the plot to inspect it."></canvas></div>
+      <div class="flux"><span id="direction">Both openings idle</span><output aria-live="off" id="value">α = 0</output></div>
+    </section>
+    <section class="scores" aria-label="Terminal comparison">
+      <h2>Final <i>H</i>¹ velocity error <button class="tool help" id="errorHelp" aria-label="How the error is measured" title="How the error is measured"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5.3 1.9L12 13v.6m0 3v.15"/></svg></button></h2>
+      <div class="compare" aria-live="polite">
+        <div id="with"><span>With control</span><output id="withScore">—</output></div>
+        <div id="without"><span>Without control</span><output id="freeScore">—</output></div>
+      </div>
+    </section>
+  </section>
+</section>
+<footer><span>The profiles <i>f</i> and <i>g</i> are fixed independently of the data.</span><span>Drag the rim to rotate the experiment.</span></footer>
+</main>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <div class="dialogHead">
+    <h2 id="aboutTitle">How it works</h2>
+    <form method="dialog"><button class="tool" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+  </div>
+  <div class="details" id="details" tabindex="0">
+  <p class="credit">This numerical simulation was created entirely by AI and has not been refereed.</p>
+  <p>Choose an initial flow and a target. Press play or move the time slider. Switch the control off to compare with free evolution from the same initial state. Select <b>Target</b> to see the goal at full size, then <b>Flow</b> to return.</p>
+  <h3>One control, two arcs</h3>
+  <p>The same two smooth profiles <i>f</i> and <i>g</i> are fixed independently of the data in all nine examples. Each has unit integral along the wall. Only the scalar control <i>α</i>(<i>t</i>) is chosen for each pair of flows.</p>
+  <p>The two openings and the gap between them span 0.408 radians, about 6.5% of the rim. Drag the rim to rotate the entire experiment, including both flows. Theorem 2.2 allows both openings to fit in any nonempty relatively open part of the boundary.</p>
+  <p class="law"><span><i>u</i> · <i>n</i> = <i>α</i>(<i>g</i> − <i>f</i>)</span> <span>curl <i>u</i> = <i>α f</i></span></p>
+  <p>Positive <i>α</i> sends fluid in at <i>f</i> and out at <i>g</i>. Negative <i>α</i> reverses the flow. In both directions the prescribed vorticity acts only on the arc carrying <i>f</i>. There is no interior force. The eight smooth pulses balance so the total signed volume through each opening is zero over the run.</p>
+  <h3>Reading the flow</h3>
+  <p>Colour shows the streamfunction <i>ψ</i>, with zero on the inactive wall. Blue is negative and red is positive. Contours are instantaneous streamlines. The dots follow the velocity and are periodically reseeded. The green arrow points in and the orange arrow points out. The graph is green when fluid enters at <i>f</i> and orange when it leaves there.</p>
+  <h3 id="errorTitle" tabindex="-1">Final <i>H</i>¹ velocity error</h3>
+  <p>Both numbers compare the velocity at <i>T</i> = 6 with the chosen target <i>v</i>. The percentage is the relative error in the <i>H</i>¹ norm over the disk. It measures the mismatch in both velocity and its first spatial derivatives. Smaller is better.</p>
+  <p class="law">100 × ‖<i>u</i>(<i>T</i>) − <i>v</i>‖<sub>H¹</sub> / ‖<i>v</i>‖<sub>H¹</sub></p>
+  <p id="l2"></p>
+  <p>Each target is a prescribed smooth vortex, projected onto the same spatial modes independently of the computed endpoint.</p>
+  <h3>Numerical model</h3>
+  <p>The browser integrates a 120-mode Galerkin approximation of the two-dimensional Navier–Stokes vorticity equation on a disk of radius 10 with viscosity 2.5. A harmonic lift represents the boundary data using 1,024 Fourier harmonics, so the two short profiles are resolved up to truncation error. The remaining vorticity modes vanish at the rim. Time integration uses 480 fourth-order Runge–Kutta steps.</p>
+  <p>Pulse heights were fitted in advance for the nine pairs of flows. This numerical illustration tests approximate steering of the projected velocity. For the full equation, the theorem also guarantees exact matching of finitely many observations under its stated hypotheses. The simulation does not test that guarantee.</p>
+  <h3>How the simulation was made</h3>
+  <p>At the authors’ request, AI implemented the numerical solver, fitted the control pulses, designed the visualization and ran the numerical checks.</p>
+  </div>
+</dialog>
+<script>
+'use strict';
+// Galerkin approximation of the vorticity equation on a disk.
+// Coordinates are x/R, velocities u/R. Hence a = alpha/R^2 and mu = nu/R^2.
+const TAU=2*Math.PI, vec=n=>new Float64Array(n), seq=(n,f)=>Array.from({length:n},(_,j)=>f(j));
+function gauss(n){
+  // Gauss–Legendre nodes and weights on [0,1].
+  return seq(n,i=>{
+    let x=Math.cos(Math.PI*(i+.75)/(n+.5)),d;
+    for(let k=0;k<9;k++){
+      let a=0,b=1;
+      for(let j=1;j<=n;j++){const t=((2*j-1)*x*b-(j-1)*a)/j; a=b; b=t}
+      d=n*(x*b-a)/(x*x-1); x-=b/d
+    }
+    return [(1+x)/2,1/((1-x*x)*d*d)]
+  })
+}
+function choose(n,k){let v=1;for(let j=1;j<=k;j++)v*= (n+1-j)/j;return v}
+function basis(m,k,sine){
+  // (1-r^2) r^m P_k^(2,m)(2r^2-1) times cosine or sine, normalized in L².
+  const norm=Math.sqrt(2*(2*k+m+3)*(k+m+1)*(k+m+2)/((k+1)*(k+2)*(m?Math.PI:TAU)));
+  const c=vec(k+2),p=vec(k+3);
+  for(let j=0;j<=k;j++)for(let i=0;i<=k-j;i++){
+    const w=norm*choose(k+2,j)*choose(k+m,k-j)*choose(k-j,i)*(-1)**(k-j-i);
+    c[i+j]+=w;c[i+j+1]-=w
+  }
+  // -Delta psi = omega, psi = 0 at r=1.
+  c.forEach((v,i)=>{const z=v/(4*(i+1)*(m+i+1));p[0]+=z;p[i+1]=-z});
+  const t=m?2*m-1+sine:0,d=m?(sine?t-1:t+1):0,fac=m*(sine?1:-1);
+  function radial(r){
+    let v=0,w=0,h=0,j=0,z=r**m;
+    for(let i=0;i<p.length;i++,z*=r*r){
+      if(i<c.length){v+=c[i]*z;w+=c[i]*z*(m+2*i)}
+      h+=p[i]*z;j+=p[i]*z*(m+2*i)
+    }
+    // vorticity, its two derivatives, and velocity in polar coordinates.
+    return [v,w/r,fac*v/r,fac*h/r,-j/r,h]
+  }
+  return {m,k,sine,t,d,fac,c,p,radial}
+}
+function angles(C,S,L){
+  const a=vec(2*L+1);a[0]=1;let x=1,y=0;
+  for(let i=1;i<=L;i++){let z=x*C-y*S;y=x*S+y*C;x=z;a[2*i-1]=x;a[2*i]=y}
+  return a
+}
+function makeDisk(degree=14,R=10,mu=.025,half=.084,offset=.12,L=1024){
+  // In local polar angle the f port is at +offset, g is its mirror image.
+  const modes=[];
+  for(let n=0;n<=degree;n++)for(let k=0;k<=n/2;k++){
+    const m=n-2*k;modes.push(basis(m,k,0));if(m)modes.push(basis(m,k,1))
+  }
+  const N=modes.length,Q=N*N,quad=gauss(Math.max(24,2*degree+4));
+  const D=vec(Q),B=vec(Q),h=vec(N),q=vec(N);
+  const bump=z=>Math.abs(z)<1?Math.exp(1-1/(1-z*z)):0;
+  const edge=gauss(92),mass=edge.reduce((a,[x,w])=>a+w*bump(x),0);
+  const density=x=>bump(x/half)/(2*half*mass);
+  const f=vec(2*L+1);f[0]=1/TAU;
+  for(let n=1;n<=L;n++){
+    let z=0;
+    for(const [x,w] of edge)z+=w*bump(x)*Math.cos(n*half*x);
+    z/=mass*Math.PI;
+    f[2*n-1]=z*Math.cos(n*offset);f[2*n]=z*Math.sin(n*offset)
+  }
+  // H is the harmonic lift of R f. U is the irrotational lift of g-f
+  // plus the velocity of H. The streamfunction for r^m is
+  // (1-r²) r^m / (4(m+1)). All other vorticity modes vanish at the rim.
+  function lift(r,C,S,limit=L){
+    // Choose the streamfunction constant to give zero on the inactive
+    // wall. The boundary primitive has mean offset/pi before truncation.
+    let H=R*f[0],ur=0,ut=H*r/2,ps=H*(1-r*r)/4+offset/Math.PI;
+    let x=1,y=0,z=1;
+    for(let m=1;m<=limit;m++){
+      const nx=x*C-y*S;y=x*S+y*C;x=nx;
+      const fc=f[2*m-1],fs=f[2*m],V=R*(fc*x+fs*y),A=R*(fs*x-fc*y);
+      const t=z/(4*(m+1)),u=t*(1-r*r),g=-2*fs;
+      H+=z*r*V;
+      ur+=u*m*A+z*g*y;
+      ut+=t*((m+2)*r*r-m)*V+z*g*x;
+      ps+=r*(u*V-z*g*x/m); z*=r;
+      if(z<1e-12)break
+    }
+    return [H,ur,ut,ps]
+  }
+  // Precompute the small Galerkin system. phi denotes a vorticity mode.
+  // c_i = integral omega phi_i. At amplitude a its homogeneous coefficients
+  // v_i = c_i - a h_i. Advection is integrated by parts against phi_i.
+  const M=2*degree+1, Z=M*M, tri=vec(M*Z);
+  const circ=n=>seq(n,l=>angles(Math.cos(TAU*l/n),Math.sin(TAU*l/n),degree));
+  const triGrid=circ(3*degree+3);
+  for(const t of triGrid)for(let i=0;i<M;i++)for(let j=0;j<M;j++){
+    const z=t[i]*t[j]*TAU/triGrid.length;
+    for(let k=0;k<M;k++)tri[i*Z+j*M+k]+=z*t[k]
+  }
+  const radii=quad.map(([r,w])=>[r*w,modes.map(m=>m.radial(r))]);
+  const entries=[],values=[],row=[0];
+  function triple(i,j,k){return tri[i*Z+j*M+k]}
+  for(let i=0;i<N;i++){
+    const I=modes[i];
+    for(let j=0;j<N;j++){
+      const J=modes[j];
+      if(I.t===J.t)for(const [w,rad] of radii){
+        D[i*N+j]-=mu*w*(I.t?Math.PI:TAU)*(rad[i][1]*rad[j][1]+rad[i][2]*rad[j][2])
+      }
+      for(let k=0;k<=j;k++){
+        const K=modes[k];
+        if(K.m!==I.m+J.m&&K.m!==Math.abs(I.m-J.m))continue;
+        const x=triple(I.t,J.t,K.d),y=triple(I.d,J.t,K.t);
+        const z=j===k?0:triple(I.t,K.t,J.d),u=j===k?0:triple(I.d,K.t,J.t);
+        if(Math.abs(x)+Math.abs(y)+Math.abs(z)+Math.abs(u)<1e-11)continue;
+        let v=0;
+        for(const [w,rad] of radii){
+          const a=rad[i],b=rad[j],c=rad[k];
+          v+=w*(b[0]*(a[1]*c[3]*x+a[2]*c[4]*y)+c[0]*(a[1]*b[3]*z+a[2]*b[4]*u))
+        }
+        if(Math.abs(v)>1e-9){entries.push(j,k);values.push(v)}
+      }
+    }
+    row.push(values.length)
+  }
+  // Mixed volume terms see only boundary frequencies <= 2*degree.
+  const coarse=circ(4*degree+3);
+  const dr=vec(N),dt=vec(N),vo=vec(N),vr=vec(N),vt=vec(N);
+  for(const [r,w] of quad){
+    const rad=modes.map(m=>m.radial(r)),weight=r*w*TAU/coarse.length;
+    for(const t of coarse){
+      const [H,ur,ut]=lift(r,t[1],t[2],2*degree);
+      for(let i=0;i<N;i++){
+        const {t:a,d:b}=modes[i],v=rad[i];
+        dr[i]=weight*v[1]*t[a];dt[i]=weight*v[2]*t[b];vo[i]=v[0]*t[a];
+        vr[i]=ur*vo[i]+H*v[3]*t[b];vt[i]=ut*vo[i]+H*v[4]*t[a];
+        h[i]+=weight*H*vo[i]
+      }
+      for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+        B[i*N+j]+=dr[i]*vr[j]+dt[i]*vt[j]
+      }
+    }
+  }
+  // Pure boundary term H U has high frequencies near the two openings.
+  const fine=circ(2*L+degree+1);
+  for(const [r,w] of gauss(96)){
+    const rad=modes.map(m=>m.radial(r)),weight=r*w*TAU/fine.length;
+    for(const t of fine){
+      const [H,ur,ut]=lift(r,t[1],t[2]);
+      for(let i=0;i<N;i++){
+        const {t:a,d:b}=modes[i];
+        q[i]+=weight*H*(ur*rad[i][1]*t[a]+ut*rad[i][2]*t[b])
+      }
+    }
+  }
+  const idx=Uint16Array.from(entries),val=Float64Array.from(values),v=vec(N);
+  function rhs(c,a,out){
+    for(let i=0;i<N;i++)v[i]=c[i]-a*h[i];
+    for(let i=0;i<N;i++){
+      let sum=q[i]*a*a;
+      for(let j=0,k=i*N;j<N;j++,k++)sum+=(D[k]+a*B[k])*v[j];
+      for(let p=row[i];p<row[i+1];p++)sum+=val[p]*v[idx[p+p]]*v[idx[p+p+1]];
+      out[i]=sum
+    }
+  }
+  function project(fn){
+    const x=vec(N);
+    for(const [r,w] of gauss(40)){
+      const rad=modes.map(m=>m.radial(r));
+      for(const t of circ(96)){
+        const z=w*r*TAU/96*fn(r*t[1],r*t[2],r);
+        for(let i=0;i<N;i++)x[i]+=z*rad[i][0]*t[modes[i].t]
+      }
+    }
+    return x
+  }
+  // Classical fourth-order Runge–Kutta for a prescribed scalar history.
+  function solve(start,T,control,steps,store){
+    const c=start.slice(),b=vec(N),k=vec(N),w=vec(N),dt=T/steps;
+    for(let j=0;j<steps;j++){
+      const a0=control(j/steps),a1=control((j+.5)/steps);
+      if(store)store(j,c,a0);
+      rhs(c,a0,k);
+      for(let i=0;i<N;i++){w[i]=k[i];b[i]=c[i]+.5*dt*k[i]}
+      rhs(b,a1,k);
+      for(let i=0;i<N;i++){w[i]+=2*k[i];b[i]=c[i]+.5*dt*k[i]}
+      rhs(b,a1,k);
+      for(let i=0;i<N;i++){w[i]+=2*k[i];b[i]=c[i]+dt*k[i]}
+      rhs(b,control((j+1)/steps),k);
+      for(let i=0;i<N;i++)c[i]+=dt/6*(w[i]+k[i])
+    }
+    if(store)store(steps,c,control(1));
+    return c
+  }
+  return {N,R,mu,degree,half,offset,modes,angles,h,q,B,D,row,val,idx,lift,density,bump,project,solve,rhs}
+}
+
+
+// Preset targets and fitted pulse heights, one row per initial and target pair.
+const targets=[[9, -1, 0.33, 0.63, 0.93, -0.1], [10, 0.06, -0.78, 0.7, 0.5, 1.5], [6, 0.84, 0.065, 0.96, 1.03, -0.68]];
+const weights=[
+  [-0.3464552, -0.3779303, -0.8547998, 0.3903771, 0.2548821, 0.2764651, 0.3841539],
+  [-0.2238111, 0.3058044, -0.2541817, -0.4463399, 0.4644729, 0.7080704, -0.6476024],
+  [-0.8484272, -0.7945207, 0.7787487, 0.4520913, 0.6364261, 0.2452324, -0.2186757],
+  [-0.6296553, -0.3365018, -0.6408397, 0.4394716, 0.3113725, 0.1904376, 0.3941851],
+  [-0.5646389, -0.1421951, -0.1333556, -0.3387699, 0.537163, 0.6954029, -0.0873918],
+  [-0.905249, -0.68085, 0.7481707, 0.5621707, 0.6131875, 0.2156503, -0.3088766],
+  [-0.6999795, -0.5081685, -0.3365954, 0.3566374, 0.3858259, 0.1372474, 0.3959787],
+  [-0.7828425, -0.0853161, -0.036132, -0.1785534, 0.5188844, 0.7008598, -0.0783225],
+  [-0.8915212, -0.7798145, 0.7512884, 0.5537893, 0.6118858, 0.1858609, -0.2047438]
+];
+
+const T=6, steps=480, sq=x=>x*x, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const seeds=[
+  (x,y,r)=>28*y*(1-r*r)**3*(1-1.4*r*r),
+  (x,y,r)=>76*x*y*(1-r*r)**2,
+  ()=>0
+];
+// The target velocity is the zero-normal field reconstructed from this
+// tapered Gaussian vorticity. X points right, Y up in the reference view.
+function vortex([A,X,Y,W,H,D]){
+  return (x,y,r)=>A*(1-r*r)*Math.exp(-sq((-y-X)/W)-sq((x-Y)/H)-D*(-y-X)*(x-Y))
+}
+function makeExperiment(m){
+  const {N,R,modes}=m;
+  const initial=seeds.map(f=>m.project(f)),goal=targets.map(q=>m.project(vortex(q)));
+  const norms=gauss(32).map(([r,w])=>[r*w,modes.map(f=>f.radial(r))]);
+  // Exact quadratic form on the truncated tangent velocities by angular
+  // orthogonality and polynomial quadrature. At T the boundary lift is zero.
+  function speedNorm(x){
+    let sum=0;
+    for(const [w,F] of norms){
+      const U=vec(2*m.degree+1),V=vec(U.length);
+      for(let i=0;i<N;i++){
+        U[modes[i].d]+=x[i]*F[i][3];V[modes[i].t]+=x[i]*F[i][4]
+      }
+      for(let j=0;j<U.length;j++)sum+=w*(j?Math.PI:TAU)*(U[j]*U[j]+V[j]*V[j])
+    }
+    return Math.sqrt(sum)
+  }
+  // On the unit disk, for divergence-free tangent fields v,
+  // ∫ |∇v|² = ∫ |curl v|² − ∮ |v|². The modes are orthonormal in
+  // vorticity. The wall trace is tangential. On returning to radius R
+  // the common factor R^4 cancels from the relative squared error.
+  const tangential=modes.map(f=>f.radial(1)[4]);
+  function h1Norm(x){
+    const wall=vec(2*m.degree+1);
+    let curl2=0;
+    for(let i=0;i<N;i++){
+      wall[modes[i].t]+=tangential[i]*x[i];
+      curl2+=x[i]*x[i]
+    }
+    const trace2=wall.reduce((s,v,j)=>s+(j?Math.PI:TAU)*v*v,0);
+    return Math.sqrt(sq(speedNorm(x))+(curl2-trace2)/(R*R))
+  }
+  const cache=new Map();
+  function run(i,j){
+    const key=4*i+j;
+    if(cache.has(key))return cache.get(key);
+    const p=j<0?Array(7).fill(0):weights[3*i+j].slice();
+    // The final lobe balances the other seven. Equal widths give zero
+    // signed total discharge over the experiment.
+    p.push(-p.reduce((a,b)=>a+b,0));
+    const amplitude=t=>{
+      const u=(t-.018)/.108,k=Math.floor(u);
+      return k<0||k>7?0:p[k]*m.bump(2*(u-k)-1)
+    };
+    const states=[];
+    const end=m.solve(initial[i],T,amplitude,steps,(_,c)=>states.push(c.slice()));
+    const c=vec(N);
+    const at=t=>{
+      const s=clamp(t,0,1)*steps,n=Math.min(steps-1,Math.floor(s)),x=s-n;
+      for(let k=0;k<N;k++)c[k]=(1-x)*states[n][k]+x*states[n+1][k];
+      return [c,amplitude(t)]
+    };
+    const percent=(j,norm=h1Norm)=>100*norm(end.map((v,k)=>v-goal[j][k]))/norm(goal[j]);
+    const result={end,at,amplitude,percent,p,states};
+    cache.set(key,result);
+    return result
+  }
+  return {initial,goal,speedNorm,h1Norm,run}
+}
+
+
+// Values at a regular set of viewing points. The evolution itself uses modes.
+function fieldSampler(m,S=104){
+  const {modes,N}=m,B=N+1,pts=S*S;
+  const matrix=new Float32Array(pts*B*3);
+  let k=0;
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){
+    const x=1-j*2/(S-1),y=1-i*2/(S-1),radius=Math.hypot(x,y)||1e-10;
+    if(radius>1+4/S){k+=3*B;continue}
+    const C=x/radius,D=y/radius,r=Math.min(1,radius);
+    const t=angles(C,D,m.degree);
+    function add(ps,vr,vt){
+      matrix[k++]=ps;matrix[k++]=-D*vr-C*vt;matrix[k++]=-C*vr+D*vt
+    }
+    for(const e of modes){
+      const v=e.radial(r);
+      add(v[5]*t[e.t],v[3]*t[e.d],v[4]*t[e.t])
+    }
+    const l=m.lift(r,C,D);
+    add(l[3],l[1],l[2])
+  }
+  const mix=vec(B);
+  return function(c,a,out){
+    if(!out)out={S,psi:new Float32Array(pts),u:new Float32Array(pts),v:new Float32Array(pts)};
+    for(let i=0;i<N;i++)mix[i]=c[i]-a*m.h[i];
+    mix[N]=a;
+    let k=0;
+    for(let i=0;i<pts;i++){
+      let p=0,x=0,y=0;
+      for(let b=0;b<B;b++){
+        const z=mix[b];
+        p+=z*matrix[k++];x+=z*matrix[k++];y+=z*matrix[k++]
+      }
+      out.psi[i]=p;out.u[i]=x;out.v[i]=y
+    }
+    return out
+  }
+}
+function rng(seed){
+  return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+}
+function sample(q,S,x,y){
+  const a=clamp((x+1)*(S-1)*.5,0,S-1.00001),b=clamp((y+1)*(S-1)*.5,0,S-1.00001);
+  const i=a|0,j=b|0,s=a-i,t=b-j,f=i+S*j;
+  return (1-t)*((1-s)*q[f]+s*q[f+1])+t*((1-s)*q[f+S]+s*q[f+S+1])
+}
+function palette(){
+  // Fixed scale for initial, target and evolving streamfunctions.
+  const colors=[
+    [-.54,27,32,83],[-.31,14,55,103],[-.17,0,107,143],[-.083,42,168,181],[-.026,158,220,215],
+    [0,240,241,223],
+    [.026,255,224,166],[.08,255,164,94],[.16,239,93,51],[.28,203,51,49],[.44,143,33,65],[.65,81,26,65]
+  ];
+  const dat=new Uint8ClampedArray(4096*4);
+  for(let i=0;i<4096;i++){
+    const v=(i-2048)/3000;
+    const b=colors.findIndex(x=>x[0]>=v),j=b<0?colors.length-1:Math.max(1,b);
+    const l=colors[j-1],h=colors[j],t=clamp((v-l[0])/(h[0]-l[0]),0,1);
+    for(let k=0;k<3;k++)dat[4*i+k]=(1-t)*l[k+1]+t*h[k+1];
+    dat[4*i+3]=255
+  }
+  return new Uint32Array(dat.buffer)
+}
+const table=palette();
+function paintField(canvas,pixels=342){
+  const ctx=canvas.getContext('2d'),buf=ctx.createImageData(pixels,pixels),rgb=new Uint32Array(buf.data.buffer);
+  canvas.width=pixels;canvas.height=pixels;
+  return function(g,F){
+    const {S,psi}=F;
+    let p=0;
+    for(let j=0;j<pixels;j++){
+      const y=(j+.5)*(S-1)/pixels,l=S*(y|0),dy=y-(y|0);
+      for(let i=0;i<pixels;i++){
+        const x=(i+.5)*(S-1)/pixels,k=l+(x|0),dx=x-(x|0);
+        const z=(1-dy)*((1-dx)*psi[k]+dx*psi[k+1])+dy*((1-dx)*psi[k+S]+dx*psi[k+S+1]);
+        rgb[p++]=table[clamp((2048+3000*z)|0,0,4095)]
+      }
+    }
+    ctx.putImageData(buf,0,0);
+    g.imageSmoothingEnabled=true;
+    g.drawImage(canvas,-1,-1,2,2)
+  }
+}
+function isolines(g,F,mini=false){
+  // Contours of psi. The velocity is tangent to each contour.
+  const {S,psi}=F,h=2/(S-1),step=mini ? .053 : .022;
+  const edges=new Float64Array(8);
+  g.beginPath();
+  for(let j=0;j<S-1;j++)for(let i=0;i<S-1;i++){
+    const k=i+j*S, x=i*h-1,y=j*h-1;
+    if(x*x+y*y>1.06)continue;
+    const a=psi[k],b=psi[k+1],c=psi[k+S+1],d=psi[k+S];
+    const low=Math.min(a,b,c,d),high=Math.max(a,b,c,d);
+    for(let s=(Math.floor(low/step-.5)+1.5)*step;s<=high;s+=step){
+      let n=0;
+      if((a<s)!==(b<s)){edges[n++]=x+h*(s-a)/(b-a);edges[n++]=y}
+      if((b<s)!==(c<s)){edges[n++]=x+h;edges[n++]=y+h*(s-b)/(c-b)}
+      if((c<s)!==(d<s)){edges[n++]=x+h*(s-d)/(c-d);edges[n++]=y+h}
+      if((d<s)!==(a<s)){edges[n++]=x;edges[n++]=y+h*(s-a)/(d-a)}
+      for(let v=0;v+3<n;v+=4){g.moveTo(edges[v],edges[v+1]);g.lineTo(edges[v+2],edges[v+3])}
+    }
+  }
+  g.lineCap='round';
+  g.lineWidth=mini ? .018 : .0035;g.strokeStyle=mini?'rgba(39,47,54,.23)':'rgba(28,53,65,.13)';g.stroke();
+  g.lineWidth=mini ? .009 : .0016;g.strokeStyle='rgba(255,255,248,.32)';g.stroke()
+}
+function tracers(count=1760,seed=9743){
+  // Dot positions follow the velocity with a midpoint update. A short
+  // streamline drawn behind each dot shows its instantaneous direction.
+  const points=new Float32Array(count*4);
+  let rand=rng(seed);
+  function birth(k,init){
+    const r=Math.sqrt(rand())*.999,t=TAU*rand();
+    points[k]=r*Math.cos(t);points[k+1]=r*Math.sin(t);
+    points[k+2]=init?rand():0;points[k+3]=.45+.8*rand()
+  }
+  function reset(){rand=rng(seed);for(let k=0;k<points.length;k+=4)birth(k,true)}
+  reset();
+  return function(g,F,dt){
+    const {S,u,v,psi}=F;
+    if(dt<0||dt>.15){reset();dt=0}
+    for(let k=0;k<points.length;k+=4){
+      let x=points[k],y=points[k+1];
+      if(dt>0){
+        let n=Math.max(1,Math.ceil(dt/.015)),d=dt/n;
+        for(let j=0;j<n;j++){
+          const mx=x+.5*d*sample(u,S,x,y),my=y+.5*d*sample(v,S,x,y);
+          x+=d*sample(u,S,mx,my);y+=d*sample(v,S,mx,my)
+        }
+      }
+      points[k]=x;points[k+1]=y;points[k+2]+=dt*points[k+3];
+      if(points[k+2]>=1||x*x+y*y>1)birth(k,false)
+    }
+    g.lineCap='round';
+    // Two levels of contrast on the light and dark parts of the plate.
+    for(let c=0;c<2;c++){
+      const light=c===1;
+      for(let batch=0;batch<3;batch++){
+        g.beginPath();
+        for(let k=batch*4;k<points.length;k+=12){
+          let x=points[k],y=points[k+1];
+          if((Math.abs(sample(psi,S,x,y))>.063)!==light)continue;
+          const U=sample(u,S,x,y),V=sample(v,S,x,y);
+          const speed=Math.sqrt(U*U+V*V);if(speed<.0001)continue;
+          const w=points[k+2],fade=Math.max(0,Math.min(1,w*6,(1-w)*6));
+          const d=fade*(.055+.065*points[k+3])/(1+speed*.64)/4;
+          g.moveTo(x,y);
+          for(let j=0;j<4;j++){
+            const dx=sample(u,S,x,y)*d,dy=sample(v,S,x,y)*d;
+            x-=sample(u,S,x-dx*.5,y-dy*.5)*d;
+            y-=sample(v,S,x-dx*.5,y-dy*.5)*d;
+            g.lineTo(x,y)
+          }
+        }
+        g.lineWidth=[.0025,.0035,.004][batch];
+        g.strokeStyle=light?['#fffde746','#ffeecb70','#ffffed9e'][batch]:['#19334a23','#163b4e45','#13375176'][batch];
+        g.stroke()
+      }
+      g.beginPath();
+      for(let k=4;k<points.length;k+=8){
+        const x=points[k],y=points[k+1],life=points[k+2];
+        if(life<.05||life>.95||(Math.abs(sample(psi,S,x,y))>.063)!==light)continue;
+        if(Math.abs(sample(u,S,x,y))+Math.abs(sample(v,S,x,y))<.02)continue;
+        g.moveTo(x,y);g.lineTo(x+.0001,y+.0001)
+      }
+      g.lineWidth=.007;g.strokeStyle=light?'#fffde9dc':'#123347a6';g.stroke()
+    }
+  }
+}
+function circle(g,r){g.beginPath();g.arc(0,0,r,0,TAU)}
+
+
+// Draw the two fixed arc profiles and the instantaneous direction of flow.
+const ink='#152e37',sea='#006e69',rust='#c24623',paper='#fbfaf6';
+function portMark(g,rot,radius,m,a,labels=true){
+  const center=-Math.PI/2+rot,arc=m.half,h=m.offset,s=clamp(Math.abs(a),0,1);
+  const idle=s<.0005,px=Math.max(.72,Math.min(1.2,radius/210));
+  const unit=labels?px:radius/106;
+  g.save();
+  function line(x,y,z,w){g.beginPath();g.moveTo(x,y);g.lineTo(z,w);g.stroke()}
+  g.lineCap='round';g.lineJoin='round';
+  if(labels){
+    g.save();g.rotate(rot);
+    for(let i=0;i<120;i++){
+      const theta=TAU*i/120;
+      if(Math.cos(theta)<Math.cos(.23)){
+        g.lineWidth=unit*(i%10===0?1.2:.85);
+        g.strokeStyle=i%10===0?'#44596085':'#4459604c';
+        line(0,-radius-4*unit,0,-radius-(i%10===0?10:6.5)*unit)
+      }
+      g.rotate(TAU/120)
+    }
+    g.restore()
+  }
+  for(let side of [-1,1]){
+    const theta=center+side*h,d=Math.sign(a)*side;
+    const inlet=d<0;
+    const color=idle?'#516771':inlet?sea:rust;
+    g.save();g.rotate(theta);
+    function sector(r,light,width){
+      g.beginPath();g.arc(0,0,r,-arc,arc);g.strokeStyle=light;g.lineWidth=unit*width;g.lineCap='butt';g.stroke()
+    }
+    sector(radius,paper,11);sector(radius,color,7);
+    if(!idle){
+      const len=(18+13*Math.sqrt(s))*unit,head=radius+d*len,tail=radius-d*len;
+      for(let l=0;l<2;l++){
+        g.strokeStyle=l?color:'#ffffffe6';g.lineWidth=(l?3.25:6.3)*unit;
+        line(tail,0,head,0);
+        g.beginPath();g.moveTo(head-d*7*unit,-5.8*unit);g.lineTo(head,0);g.lineTo(head-d*7*unit,5.8*unit);g.stroke()
+      }
+    }else if(!labels){
+      g.strokeStyle=color;g.lineWidth=unit*4;line(radius-6*unit,0,radius+6*unit,0)
+    }
+    g.restore();
+    if(!labels)continue;
+    const beta=center+side*.42;
+    const labelLimit=radius+Math.min(30*unit,25);
+    const lx=labelLimit*Math.cos(beta),ly=(radius+30*unit)*Math.sin(beta);
+    const c=Math.cos(theta+side*.065),b=Math.sin(theta+side*.065);
+    g.strokeStyle=color;g.globalAlpha=.72;g.lineWidth=1.05*unit;g.lineCap='round';
+    g.beginPath();g.moveTo((radius+6*unit)*c,(radius+6*unit)*b);
+    g.lineTo((radius+19*unit)*c,(radius+19*unit)*b);
+    g.lineTo(lx,ly);g.stroke();
+    g.globalAlpha=1;
+    const text=(idle?'Arc':inlet?'Inlet':'Outlet')+(side===-1?' f':' g');
+    const sz=Math.max(11,Math.min(15,13.4*unit));
+    g.font='600 '+sz+'px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif';
+    const w=g.measureText(text).width;
+    g.fillStyle=paper;g.fillRect(lx-w/2-5,ly-sz*.72,w+10,sz*1.44);
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(text,lx,ly+.5)
+  }
+  g.restore()
+}
+function fluidPlate(g,cx,cy,r,F,rot,paint,tracer,dt,mini=false){
+  g.save();g.translate(cx,cy);g.rotate(rot);g.scale(r,r);
+  g.save();circle(g,1);g.clip();
+  paint(g,F);isolines(g,F,mini);
+  if(tracer)tracer(g,F,dt);
+  g.restore();
+  circle(g,1);g.lineWidth=(mini ? .8 : 1.25)/r;g.strokeStyle=mini?'#18343b85':ink;g.stroke();
+  g.restore()
+}
+function mainPlate(canvas,m,paint,tracer){
+  const g=canvas.getContext('2d');
+  return function(F,rot,a,dt){
+    let size=canvas.clientWidth,dpr=Math.min(2.5,window.devicePixelRatio||1);
+    if(size<110)return;
+    const scaled=Math.round(size*dpr);
+    if(canvas.width!==scaled||canvas.height!==scaled)canvas.width=canvas.height=scaled;
+    g.setTransform(scaled/size,0,0,scaled/size,0,0);
+    g.clearRect(0,0,size,size);
+    const cx=size*.5,r=cx-Math.min(64,Math.max(47,size*.115));
+    fluidPlate(g,cx,cx,r,F,rot,paint,tracer,dt);
+    g.save();g.translate(cx,cx);
+    portMark(g,rot,r,m,a);
+    g.restore()
+  }
+}
+
+
+function chart(canvas,signal,t,enabled){
+  const W=canvas.clientWidth,H=canvas.clientHeight;
+  const ratio=Math.min(3,window.devicePixelRatio||1),w=Math.round(W*ratio),h=Math.round(H*ratio);
+  if(W<28||H<14||!w||!h)return;
+  if(canvas.width!==w||canvas.height!==h)canvas.width=w,canvas.height=h;
+  const g=canvas.getContext('2d');
+  g.setTransform(w/W,0,0,h/H,0,0);
+  g.clearRect(0,0,W,H);
+  const x=p=>16+(W-23)*p,y=v=>H/2-(H*.5-7)*v;
+  g.strokeStyle='#d6ddda';g.lineWidth=1;
+  g.beginPath();
+  for(let i=0;i<=T;i++){g.moveTo(x(i/T),6);g.lineTo(x(i/T),H-6)}
+  g.stroke();g.beginPath();g.moveTo(x(0),H/2);g.lineTo(x(1),H/2);
+  g.strokeStyle='#94a6a7';g.stroke();
+  g.font='12px -apple-system, Helvetica, Arial, sans-serif';g.fillStyle='#51696c';g.textBaseline='middle';
+  g.fillText('+',1,10);g.fillText('−',1,H-10);
+  if(enabled){
+    for(let j=0;j<8;j++){
+      const start=.018+.108*j,pos=signal(start+.054)>0;
+      g.beginPath();g.moveTo(x(start),H/2);
+      for(let i=0;i<=60;i++){
+        const p=start+i*.108/60;g.lineTo(x(p),y(signal(p)))
+      }
+      g.fillStyle=pos?'#61b9ae59':'#fb8c594d';g.fill();
+      g.lineWidth=2;g.strokeStyle=pos?sea:rust;g.stroke()
+    }
+  }else{
+    g.lineWidth=2;g.strokeStyle=ink;g.stroke()
+  }
+  const a=enabled?signal(t):0;
+  g.beginPath();g.moveTo(x(t),3);g.lineTo(x(t),H-3);g.strokeStyle=ink;g.lineWidth=1.25;g.stroke();
+  g.beginPath();g.arc(x(t),y(a),4.6,0,TAU);g.fillStyle=ink;g.fill();g.lineWidth=1.7;g.strokeStyle=paper;g.stroke()
+}
+function start(){
+  const $=id=>document.getElementById(id),create=()=>document.createElement('canvas');
+  const m=makeDisk(14,10,.025),model=makeExperiment(m),lattice=fieldSampler(m);
+  const heat=paintField(create()),thumbHeat=paintField(create(),128);
+  const draw=mainPlate($('flow'),m,heat,tracers());
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i=1,j=1,t=0,enabled=true,inspecting=false,playing=false,speed=1,angle=0,clock=0;
+  let on,off,frame=null,view,revision=0;
+  const tiles=[model.initial,model.goal].map(list=>list.map(c=>lattice(c,0)));
+  const names=['Dipole','Four cells','At rest'],directions=['North','Northeast','East','Southeast','South','Southwest','West','Northwest'];
+  const choices=['initial','target'].map((id,row)=>tiles[row].map((F,n)=>{
+    const b=document.createElement('button'),c=create(),l=document.createElement('span');
+    c.width=c.height=180;c.setAttribute('aria-hidden','true');
+    b.append(c,l);$(id).append(b);
+    b.onclick=e=>{
+      if(row)j=n;else i=n;
+      load(true);
+      if(e.detail&&$('flow').getBoundingClientRect().top< -70){
+        $('flow').scrollIntoView({block:'start',behavior:reduced?'instant':'smooth'})
+      }
+    };
+    return {b,c,l,F}
+  }));
+  function thumbnails(){
+    choices.forEach((buttons,row)=>buttons.forEach(({b,c,l,F},n)=>{
+      b.setAttribute('aria-pressed',String(n===(row?j:i)));
+      const octant=(Math.round(angle*8/TAU)+[6,4,2][n]+80)%8;
+      l.textContent=row?directions[octant]:names[n];
+      const g=c.getContext('2d');g.clearRect(0,0,180,180);
+      fluidPlate(g,90,90,87,F,angle,thumbHeat,null,0,true)
+    }))
+  }
+  function load(auto){
+    pause();t=0;targetView(false);thumbnails();
+    $('progress').hidden=false;
+    const n=++revision;
+    requestAnimationFrame(()=>{
+      if(n!==revision)return;
+      off=model.run(i,-1);on=model.run(i,j);
+      $('withScore').textContent=on.percent(j).toFixed(1)+'%';
+      $('freeScore').textContent=off.percent(j).toFixed(1)+'%';
+      $('l2').textContent='For this pair, measuring velocity alone in the L² norm gives '+
+        on.percent(j,model.speedNorm).toFixed(1)+'% with control and '+
+        off.percent(j,model.speedNorm).toFixed(1)+'% without control.';
+      $('progress').hidden=true;
+      render(-1);
+      if(auto&&!reduced)play()
+    })
+  }
+  function render(dt=0){
+    if(!on)return;
+    const [c,a]=(enabled?on:off).at(t);
+    if(inspecting)draw(tiles[1][j],angle,0,-1);
+    else{view=lattice(c,a,view);draw(view,angle,a,dt)}
+    chart($('pulse'),on.amplitude,t,enabled);
+    const zero=Math.abs(a)<.0005;
+    $('direction').textContent=!enabled?'Control off':zero?'Both openings idle':a>0?'In at f · out at g':'In at g · out at f';
+    $('value').textContent='α = '+(zero?'0':(a>0?'+':'−')+(Math.abs(a)*m.R*m.R).toFixed(1));
+    $('timeLabel').textContent=(T*t).toFixed(2)+' / '+T;
+    $('time').value=T*t;$('time').style.setProperty('--fill',100*t+'%');
+    $('time').setAttribute('aria-valuetext',(T*t).toFixed(2)+' of '+T);
+    $('with').classList.toggle('active',enabled);$('without').classList.toggle('active',!enabled)
+  }
+  function targetView(v){
+    inspecting=v;
+    $('viewLabel').hidden=!v;
+    $('inspect').setAttribute('aria-pressed',String(v));
+    const label=v?'Return to the simulation':'View the target at full size';
+    $('inspect').setAttribute('aria-label',label);
+    $('inspect').title=label;
+    $('inspect').querySelector('span').textContent=v?'Flow':'Target';
+    $('flow').setAttribute('aria-label',v?'Target streamlines at full size.':'Circular fluid domain with two nearby openings. Colour shows the streamfunction and moving dots follow the velocity.')
+  }
+  function tick(now){
+    if(!playing)return;
+    const delta=clock?Math.min(.075,(now-clock)/1000):0;
+    if(clock&&delta<1/48){frame=requestAnimationFrame(tick);return}
+    clock=now;
+    const next=Math.min(1,t+delta*speed/16),dt=(next-t)*T;
+    t=next;render(dt);
+    if(t<1)frame=requestAnimationFrame(tick);else pause()
+  }
+  function showPlayer(){
+    $('play').classList.toggle('playing',playing);
+    const label=playing?'Pause':t>=1?'Replay':'Play';
+    $('play').setAttribute('aria-label',label);$('play').title=label
+  }
+  function pause(){playing=false;cancelAnimationFrame(frame);clock=0;showPlayer()}
+  function play(){
+    if(!on||playing)return;
+    targetView(false);if(t>=1){t=0;render(-1)}
+    playing=true;showPlayer();clock=0;frame=requestAnimationFrame(tick)
+  }
+  function toggle(){if(playing)pause();else play()}
+  function seek(x){t=clamp(x,0,1);pause();targetView(false);render(-1)}
+  $('play').onclick=toggle;
+  $('reset').onclick=()=>seek(0);
+  $('speed').onclick=()=>{
+    speed=speed===1 ? 2 : speed===2 ? .5 : 1;
+    $('speed').textContent=speed+'×';$('speed').setAttribute('aria-label','Playback speed, '+speed+' times')
+  };
+  $('drive').onclick=()=>{
+    enabled=!enabled;
+    $('drive').setAttribute('aria-checked',String(enabled));$('drive').querySelector('span').textContent=enabled?'On':'Off';
+    $('pulse').setAttribute('aria-label', enabled?'Eight smooth pulses of the scalar amplitude. Select a time on the plot to inspect it.':'The control is off. The amplitude stays at zero.');
+    targetView(false);render(-1)
+  };
+  $('inspect').onclick=()=>{pause();targetView(!inspecting);render(-1)};
+  $('time').oninput=e=>seek(e.target.valueAsNumber/T);
+  $('time').onkeydown=e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();seek(t+(e.key==='ArrowLeft'?-.01:.01))
+    }
+  };
+  const pulseSeek=e=>{const r=$('pulse').getBoundingClientRect();seek((e.clientX-r.left-16)/(r.width-23))};
+  $('pulse').onpointerdown=e=>{if(e.button===0){$('pulse').setPointerCapture(e.pointerId);pulseSeek(e)}};
+  $('pulse').onpointermove=e=>{if($('pulse').hasPointerCapture(e.pointerId))pulseSeek(e)};
+  let dragging=false,origin,tap;
+  function azimuth(e){
+    const r=$('flow').getBoundingClientRect();
+    return Math.atan2(e.clientY-r.y-r.height/2,e.clientX-r.x-r.width/2)
+  }
+  function turn(a){
+    angle=(a%TAU+TAU)%TAU;thumbnails();render()
+  }
+  $('rotate').onclick=()=>turn(Math.round(angle*8/TAU+1)*TAU/8);
+  $('flow').onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    const box=$('flow').getBoundingClientRect();
+    const d=Math.hypot(e.clientX-box.x-box.width/2,e.clientY-box.y-box.height/2);
+    if(d<box.width*.29){tap=[e.clientX,e.clientY];return}
+    $('flow').setPointerCapture(e.pointerId);dragging=true;origin=azimuth(e)-angle
+  };
+  $('flow').onpointermove=e=>{
+    if(dragging&&$('flow').hasPointerCapture(e.pointerId))turn(azimuth(e)-origin)
+  };
+  $('flow').onpointerup=e=>{
+    if(e.isPrimary&&tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<7)toggle();
+    tap=null
+  };
+  $('flow').onpointerleave=()=>{tap=null};
+  $('flow').onpointercancel=()=>{dragging=false;tap=null};
+  $('flow').onlostpointercapture=()=>dragging=false;
+  const about=$('about');
+  let resume=false;
+  function explain(error){
+    resume=playing;pause();about.showModal();
+    const details=$('details');
+    if(error){
+      const heading=$('errorTitle');
+      heading.focus({preventScroll:true});
+      details.scrollTop+=heading.getBoundingClientRect().top-details.getBoundingClientRect().top-14
+    }else details.scrollTop=0
+  }
+  $('notes').onclick=()=>explain(false);
+  $('errorHelp').onclick=()=>explain(true);
+  about.onclose=()=>{if(resume)play()};
+  about.addEventListener('click',e=>{
+    const b=about.getBoundingClientRect();
+    if(e.target===about&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))about.close()
+  });
+  document.addEventListener('keydown',e=>{
+    if(about.open||e.altKey||e.ctrlKey||e.metaKey||/^(INPUT|BUTTON)$/.test(e.target.tagName))return;
+    if(e.key===' '){e.preventDefault();toggle()}
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(t+(e.key==='ArrowLeft'?-.025:.025))}
+  });
+  document.addEventListener('visibilitychange',()=>{clock=0});
+  window.addEventListener('resize',()=>render());
+  load(true)
+}
+requestAnimationFrame(start);
+
+</script>
+</body>
+</html>

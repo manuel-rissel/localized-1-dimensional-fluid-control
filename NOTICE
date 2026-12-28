@@ -1,0 +1,34 @@
+Localised one-dimensional interior or boundary controls for the
+incompressible Navier–Stokes system
+
+This formalization incorporates and adapts Apache-2.0 material on localized
+control of planar Navier–Stokes flows. Changes include the organisation of
+the modules, imports, namespaces, proofs and verification scripts.
+The Lean source inventory is in docs/sources.sha256.
+
+This distribution includes software from the following projects. Full
+license texts, source paths, modification notes and revision identifiers
+are listed in THIRD_PARTY_NOTICES.md and third_party/files.tsv.
+
+PDEAtlas, Copyright 2026 PDEAtlas Team. Apache License 2.0.
+See the complete upstream notice at third_party/PDEAtlas/NOTICE.
+The 42 exceptions identified in that notice and PDE.lean are excluded.
+
+SymLean: a verified computer algebra system in Lean
+Copyright (c) 2026 SymLean Team. All rights reserved.
+Apache License 2.0. See third_party/SymLean/NOTICE.
+
+Mathlib, Apache License 2.0.
+Complex analysis contributions
+Copyright (c) 2025 Yury Kudryashov. All rights reserved.
+Copyright (c) 2026 Yury Kudryashov. All rights reserved.
+Sobolev inequality argument
+Copyright (c) 2024 Floris van Doorn. All rights reserved.
+Authors: Floris van Doorn, Heather Macbeth.
+
+leray-hopf, Tomoki Uda, Apache License 2.0.
+PalomarTemplate, PalomarRegistry, Apache License 2.0.
+
+fixed-point-theorems-lean4, Copyright (c) 2026 harfe.
+The complete MIT permission, copyright and warranty notice is in
+Lean/ControlFoundations/Brouwer/LICENSE and applies to those five modules.

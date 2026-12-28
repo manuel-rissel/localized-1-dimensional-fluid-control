@@ -1,0 +1,5 @@
+# Keep the checked byte inventories stable on all platforms.
+* text=auto eol=lf
+
+# Preserve the manuscript across checkouts.
+/manuscript/One_Profile_Control.pdf binary

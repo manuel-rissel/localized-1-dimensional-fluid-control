@@ -1,0 +1,9 @@
+SymLean: a verified computer algebra system in Lean
+Copyright (c) 2026 SymLean Team. All rights reserved.
+Apache License, Version 2.0. See LICENSE in this directory.
+
+Attribution for the distributed portion
+Only CAS/Notation.lean is included. The upstream notice also discusses
+optional interface packages and website assets absent from this distribution.
+Upstream notice https://github.com/lean-dojo/SymLean/blob/main/NOTICE
+Source revision e3c3c6e4a711911446f1449986ab59d34fb3d60a

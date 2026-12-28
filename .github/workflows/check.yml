@@ -1,0 +1,109 @@
+name: Build and verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  LEAN_NUM_THREADS: "2"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  foundations:
+    name: Sources, statements and foundations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+      - name: Check the source inventory and the comparison statements
+        run: |
+          sha256sum --check --quiet docs/sources.sha256
+          python3 scripts/check_sources.py
+          python3 scripts/check_submission.py
+          ruby -ryaml -rjson <<'RUBY'
+          meta = YAML.safe_load(File.read("formalization.yaml"))
+          config = JSON.parse(File.read("comparator.json"))
+          rows = meta.fetch("alignment").fetch("statements")
+          abort "Wrong comparison targets" unless rows.map { |r| r.fetch("lean") }.sort == config.fetch("theorem_names").sort
+          abort "Wrong axiom list" unless meta.fetch("status").fetch("axioms").sort == config.fetch("permitted_axioms").sort
+          abort "Missing manuscript" unless File.file?(meta.fetch("sources").first.fetch("location"))
+          RUBY
+      # Split the cold build across jobs to stay within the hosted runner time limit.
+      - name: Compile the analytic foundations
+        run: |
+          lake build ScalarForcing Planar.ArcProof.Traces Planar.FixedWall.Control \
+            Planar.FixedMean.Control SingleControl.Foundation
+          find .lake/build/ir -type f -name '*.setup.json' -delete
+          git diff --exit-code
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake/build
+          key: lean-foundations-${{ github.sha }}-${{ github.run_id }}
+
+  library:
+    name: Complete proof library and independent statements
+    needs: foundations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake/build
+          key: lean-foundations-${{ github.sha }}-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - name: Compile every proof and build the separate challenge
+        run: |
+          lake build SingleControl
+          lake build Challenge
+          find .lake/build/ir -type f -name '*.setup.json' -delete
+          git diff --exit-code
+          git rev-parse HEAD > .lake/build/revision
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake/build
+          key: lean-library-${{ github.sha }}-${{ github.run_id }}
+
+  verify:
+    name: Axioms, proof dependencies and kernel replay
+    needs: library
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake/build
+          key: lean-library-${{ github.sha }}-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - name: Audit every declaration and print the axioms of each export
+        run: |
+          test "$(cat .lake/build/revision)" = "$GITHUB_SHA"
+          python3 scripts/audit.py
+      - name: Validate the proof graph and the manuscript index
+        run: |
+          python3 scripts/dependencies.py
+          python3 scripts/check_index.py
+      - name: Replay the proof library in a fresh Lean kernel
+        run: |
+          lake env leanchecker --verbose --fresh SingleControl
+          git diff --exit-code

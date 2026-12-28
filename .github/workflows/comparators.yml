@@ -1,0 +1,92 @@
+name: Comparators
+
+on:
+  workflow_run:
+    workflows: ["Build and verify"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Compare the four main results with Lean, con-ron and NanoDa
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      LEAN_NUM_THREADS: "2"
+      PYTHONDONTWRITEBYTECODE: "1"
+      REVISION: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake/build
+          key: lean-library-${{ env.REVISION }}-${{ github.event.workflow_run.id || 'manual' }}
+          restore-keys: |
+            lean-library-${{ env.REVISION }}-
+          fail-on-cache-miss: true
+      - name: Check the revision and the four theorem statements
+        run: |
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          test "$(cat .lake/build/revision)" = "$REVISION"
+          python3 scripts/check_comparison.py
+      - name: Enable the Comparator sandbox
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y -qq bubblewrap apparmor
+          # On Ubuntu 24.04 allow user namespaces only for the sandbox program.
+          if ! bwrap --unshare-all --ro-bind / / -- /bin/true; then
+            sudo apparmor_parser -r <<'PROFILE'
+          abi <abi/4.0>,
+          profile lean-bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+            bwrap --unshare-all --ro-bind / / -- /bin/true
+          fi
+      - name: Fetch the pinned independent checker
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          # PalomarSubmission, checker-revisions.json at e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
+          # This is a separate con-ron executable. The project keeps its Lean toolchain.
+          curl --fail --location --silent --show-error --retry 4 -o checker.tar.zst \
+            https://github.com/leanprover/lean4/releases/download/v4.37.0-rc2/lean-4.37.0-rc2-linux.tar.zst
+          echo '21f6c1950765a2fcfd34d9925904fe0032f85ca0601df147037b38b3fe0a1ce6  checker.tar.zst' | sha256sum --check
+          tar --zstd -xOf checker.tar.zst -- lean-4.37.0-rc2-linux/bin/con-ron > con-ron
+          echo 'ef7244959fe53aa85dfab5ce08ae0d53c3830f24258871620c8c10957287d5de  con-ron' | sha256sum --check
+          chmod 755 con-ron
+      - name: Run sandboxed Comparator with all three kernels
+        run: |
+          set -euo pipefail
+          # The registry file stays unchanged. Add the checkers to a temporary copy.
+          python3 - "$RUNNER_TEMP" "$(lean --print-prefix)" <<'PY'
+          import json, pathlib, sys
+          tmp, lean = map(pathlib.Path, sys.argv[1:])
+          cfg = json.loads(pathlib.Path("comparator.json").read_text())
+          cfg["external_kernels"] = {
+              "con-ron": [str(tmp / "con-ron"), "--verified", "--jobs=2"],
+              "nanoda": [str(lean / "bin/nanoda_bin")],
+          }
+          (tmp / "compare.json").write_text(json.dumps(cfg))
+          PY
+          lake comparator --config "$RUNNER_TEMP/compare.json" 2>&1 | tee "$RUNNER_TEMP/verdict.log"
+          for kernel in 'Lean default' con-ron nanoda; do
+            grep -Fq "$kernel kernel accepts the solution" "$RUNNER_TEMP/verdict.log"
+          done
+          grep -Fq 'Your solution is okay!' "$RUNNER_TEMP/verdict.log"
+          git diff --exit-code

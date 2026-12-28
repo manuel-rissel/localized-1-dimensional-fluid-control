@@ -1,0 +1,15 @@
+SingleControl.Theorems.RangeReduction.interior_linear Planar.Interior.TwoDisk.local_rotation_rule
+SingleControl.Theorems.RangeReduction.main_linear Planar.Interior.TwoDisk.local_rotation_rule
+SingleControl.Theorems.RangeReduction.periodic_linear Planar.TorusCriterion.local_rotation_rule
+SingleControl.Theorems.localized_control Planar.FreeControl.lemma_3_2_i
+SingleControl.Theorems.localized_control Planar.Interior.TwoDisk.local_rotation_rule
+SingleControl.Theorems.localized_control Planar.WallData.lemma_3_2_iii
+SingleControl.Theorems.localized_profiles Planar.Interior.TwoDisk.local_rotation_rule
+SingleControl.Theorems.main_cylinder Planar.Interior.TwoDisk.local_rotation_rule
+SingleControl.Theorems.main_theorem Planar.Interior.TwoDisk.local_rotation_rule
+SingleControl.Theorems.theorem_2_1 Planar.Interior.TwoDisk.local_rotation_rule
+SingleControl.Theorems.theorem_2_3 Planar.TorusCriterion.local_rotation_rule
+SingleControl.Theorems.theorem_5_3_i Planar.FreeControl.lemma_3_2_i
+SingleControl.Theorems.theorem_5_3_i Planar.Interior.TwoDisk.local_rotation_rule
+SingleControl.Theorems.theorem_5_3_i Planar.WallData.lemma_3_2_iii
+SingleControl.Theorems.theorem_5_3_ii Planar.TorusCriterion.local_rotation_rule

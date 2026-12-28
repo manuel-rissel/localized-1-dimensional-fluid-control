@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "PlanarControl.Bounded.interior_control",
+    "PlanarControl.Bounded.boundary_control",
+    "PlanarControl.Bounded.localized_control",
+    "PlanarControl.Flat.periodic_control"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

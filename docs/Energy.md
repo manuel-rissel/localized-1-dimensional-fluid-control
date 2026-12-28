@@ -1,0 +1,45 @@
+# Euler returns in energy
+
+## Classification of stationary forcing laws
+
+[Theorem 4.2](../Lean/SingleControl/Theorems/StationarySupport.lean) gives both tables for both forcing rules. The lower bounds require just the interaction rule for stationary trajectories, closedness, local saturation and the stated ambient conditions. [Short-time transport](../Lean/SingleControl/Theorems/RankTransportSupport.lean) and iteration give the rank bounds. [The periodic calculation](../Lean/SingleControl/Theorems/StationarySupportPeriodic.lean) obtains a bound of two with representatives supported in the given disk. The converse directions use conservation. The nonlinear matching clause is proved separately. See the [manuscript index](Manuscript.md).
+
+## Return spaces and a direct proof
+
+Import [SingleControl.EnergyControl](../Lean/SingleControl/EnergyControl.lean) and [SingleControl.EnergySharp](../Lean/SingleControl/EnergySharp.lean) for bounded domains, [SingleControl.EnergyTorusControl](../Lean/SingleControl/EnergyTorusControl.lean) for the torus. The names on this page are in `SingleControl.Energy`.
+
+The bounded-domain part of Theorem 4.2 has two distinct conclusions. [theorem_4_2_bounded](../Lean/SingleControl/EnergyTable.lean) proves the equivalence between local saturation and the stated global space. [control_linear and control_nonlinear](../Lean/SingleControl/EnergyControl.lean) prove the steering conclusions from local saturation of **any one** of the four generated spaces. Both use [Interior.Reach](../Lean/SingleControl/InteriorFamilies.lean) and the velocity solution of [InteriorEnergy.lean](../Lean/SingleControl/InteriorEnergy.lean).
+
+## Four choices of return space on a bounded domain
+
+[EnergyPath.lean](../Lean/SingleControl/EnergyPath.lean) uses the same smooth Euler paths in both topologies. The parameter `kind` selects constant or time-dependent forcing. The two choices of the continuous linear map `j` are `identity Ω` for the $H^1$ topology on tangent, divergence-free velocities and `energy Ω` for the $L^2$ topology on that space. The definition of `space` intersects all closed return subspaces containing the profiles. No condition is imposed on the intermediate velocities of the reference path. The force belongs to the subspace at every time. The lemma `constant_one` identifies the order-one constant-force space with the existing construction in [Planar.WallEvolution.Rule](../Lean/Planar/WallEvolution/Rule.lean).
+
+| Geometry and actuator moments | Energy | Order one |
+| --- | --- | --- |
+| Nondisk, or a disk with a nonzero actuator moment | Entire tangent solenoidal space | Zero circulation |
+| Disk with every actuator moment zero | Zero angular momentum | Zero circulation and zero angular momentum |
+
+[EnergyMoments.lean](../Lean/SingleControl/EnergyMoments.lean) pulls back local convection and return stability to order one. The common argument then uses the classification of boundary moments of vorticity and separation by continuous linear functionals. [EnergyTable.lean](../Lean/SingleControl/EnergyTable.lean) identifies the angular functional in energy with the integral against rigid rotation. It passes from zero-circulation tests to energy by density. This step removes the circulation constraint without defining a boundary trace of an arbitrary energy velocity.
+
+## Linearized evolution and steering
+
+* [EnergyStress.lean](../Lean/SingleControl/EnergyStress.lean) identifies the projected mixed stress, cancels the transport contribution by the solenoidal gradient identity and estimates the remaining gradient term. [EnergyBound.lean](../Lean/SingleControl/EnergyBound.lean) obtains an exponential estimate from the approximate vorticity responses. [EnergyPropagator.lean](../Lean/SingleControl/EnergyPropagator.lean) extends the evolution by continuity and proves that its graph is exactly the prescribed energy closure.
+* [EnergyForce.lean](../Lean/SingleControl/EnergyForce.lean) recovers smooth compactly supported curl data for the force, including the two endpoint times. [EnergySchedule.lean](../Lean/SingleControl/EnergySchedule.lean) freezes one force value on a neighbourhood where the strict residual estimate holds uniformly in the compact parameter. A Lebesgue number supplies a common partition. Each short interval then uses the existing impulse schedule. The reversal and insertion estimates use the original force and viscosity.
+* [EnergyCoast.lean](../Lean/SingleControl/EnergyCoast.lean) proves that any strong state in the energy closure of the available translations is itself an available translation. A short free interval after the jump converts the energy approximation into a strong one. This allows the whole energy propagator to be used at a return.
+* [EnergyControl.lean](../Lean/SingleControl/EnergyControl.lean) transfers the moment criterion to the space of available translations. The viscous two-jump argument in [Planar.FixedWall.Density](../Lean/Planar/FixedWall/Density.lean) recovers the missing disk direction. The same smooth coefficients realize the prescribed approximation and the exact observations, with support in a chosen final time window.
+
+These proofs fix the physical data for each experiment. They establish the bounded-domain theorem without a single approximation uniform over all background forces and viscosities.
+
+[EnergySharp.lean](../Lean/SingleControl/EnergySharp.lean) also gives the integral estimate preceding Definition 4.1 for forward propagation in a bounded domain. The theorem `sharp` constructs the continuous spatial supremum of the Jacobian operator norm and proves the bound with the exponential of its integral. The proof first lets the residual tend to zero with a fixed positive parameter in Young’s inequality, then takes that parameter to zero.
+
+## Torus
+
+[EnergyTorus.lean](../Lean/SingleControl/EnergyTorus.lean) uses the unit-cell variables of the periodic construction. The theorem `Torus.theorem_4_2_torus` proves the local-to-global equivalence and its converse in both orders for either force rule. The right side is the full closed mean-zero solenoidal phase. The proof pulls back the closed linearized graph via the Sobolev inclusion and uses the order-one constant-force argument on the pullback. Theorem `Torus.constant_one` identifies that generated space with [Planar.FourierControl.generated](../Lean/Planar/FourierControl/Euler.lean).
+
+[Torus.control_linear and Torus.control_nonlinear](../Lean/SingleControl/EnergyTorusControl.lean) prove the periodic steering consequences for **each** of the four saturation tests. They use physical velocities, any admissible Sobolev order, an energy datum, the prescribed force and the affine fixed-mean fibre. The nonlinear derivative need only be onto on variations of zero mean.
+
+* [EnergyTorusSmoothing.lean](../Lean/SingleControl/EnergyTorusSmoothing.lean) adapts [ControlFoundations.TerminalSmoothing](../Lean/ControlFoundations/TerminalSmoothing.lean) to the order-one endpoint with a space-time $L^2$ force. [EnergyTorusGap.lean](../Lean/SingleControl/EnergyTorusGap.lean) first fixes a free interval and then chooses the energy tolerance for the jump. The actual incoming family follows its continuous free path up to the pulse. This proves strong availability from uniform energy shifts. [EnergyTorusClosure.lean](../Lean/SingleControl/EnergyTorusClosure.lean) therefore passes from the closure in either topology back to the order-one test on smooth directions.
+* [EnergyTorusDriven.lean](../Lean/SingleControl/EnergyTorusDriven.lean), [EnergyTorusPerturbation.lean](../Lean/SingleControl/EnergyTorusPerturbation.lean), [EnergyTorusEstimate.lean](../Lean/SingleControl/EnergyTorusEstimate.lean), [EnergyTorusStep.lean](../Lean/SingleControl/EnergyTorusStep.lean) and [EnergyTorusInsert.lean](../Lean/SingleControl/EnergyTorusInsert.lean) adapt the corresponding [Planar.TorusCriterion](../Lean/Planar/TorusCriterion) proofs to a smooth, time-dependent Euler force. The rescaled force is $δ^{-2}D(t/δ)$. Reversal reflects the force in time and the last segment uses its translate. All force values on the relevant interval must be available. The spatial paths are smooth at each time and differentiated in every integer Sobolev norm.
+* [EnergyTorusGraph.lean](../Lean/SingleControl/EnergyTorusGraph.lean) proves existence and uniqueness on the full closed phase by estimates in the chosen order and density. [EnergyTorusStable.lean](../Lean/SingleControl/EnergyTorusStable.lean) proves stability of the available subspace for each compact parameter space and then availability of every smooth mean-zero increment in all those spaces. [Planar.FixedMean](../Lean/Planar/FixedMean) supplies the prescribed-mean comparison and Proposition 3.3 gives the endpoint conclusions.
+
+The proof works with controls having common compact support in each parameter family, with every time derivative jointly continuous in parameter and time. It fixes viscosity, time horizon and external force throughout each argument.

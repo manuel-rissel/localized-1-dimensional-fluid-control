@@ -1,0 +1,315 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+project:
+  name: "Localised control of planar Navier–Stokes flows by one scalar input"
+  description: >-
+    A single smooth scalar control can steer a planar Navier–Stokes flow
+    arbitrarily close to a target in H¹ and match finitely many measurements
+    of that target exactly. In a smooth, bounded, simply connected domain
+    either of two controls suffices on its own. An interior control multiplies
+    a fixed three-vortex field supported in any prescribed nonempty open
+    region and leaves the boundary conditions homogeneous. A boundary
+    control drives normal velocity and vorticity together on any prescribed
+    nonempty relatively open boundary portion and leaves the body force
+    unchanged. Its cumulative signed volume through each controlled arc
+    can stay arbitrarily small and return to zero at the final time.
+    On the flat two-dimensional torus, a fixed localized force profile
+    gives H^r approximation for every integer r ≥ 0 and exact observation
+    matching for targets with the mean determined by the initial velocity
+    and external force. The profiles are independent of the fluid data,
+    target and measurements. Continuous linear observations need no rank
+    condition. For a local C¹ map the derivative at the target must be onto.
+    On the torus it must already be onto on mean-zero variations. Further
+    results identify regional measurements that can be matched exactly,
+    reconstruct velocity from vorticity and give criteria for control by
+    Fourier modes or by a single boundary profile.
+  authors:
+    - "Vahagn Nersesyan"
+    - "Manuel Rissel"
+  responsible_maintainers:
+    - "Manuel Rissel"
+  license: "Apache-2.0"
+
+classification:
+  arxiv: ["math.AP", "math.OC"]
+  msc2020: ["35Q30", "76D05", "93B05", "93C20"]
+
+sources:
+  - title: "Localised one-dimensional interior or boundary controls for the incompressible Navier–Stokes system"
+    type: paper
+    authors:
+      - "Vahagn Nersesyan"
+      - "Manuel Rissel"
+    relationship: formalizes
+    location: "manuscript/One_Profile_Control.pdf"
+    note: >-
+      The main theorem on page 2 and Theorems 2.1, 2.2 and 2.3 on pages
+      5, 6 and 7 are the four selected results. The repository includes the
+      corresponding paper. Its text and figures are outside the software
+      licence. Novelty and priority have not been assessed.
+
+related_formalizations:
+  - id: "Planar Navier–Stokes control lemmas (Apache-2.0)"
+    relationship: builds-on
+    note: >-
+      The formalization reuses and adapts Lean proofs of energy estimates,
+      transport, Fourier analysis and finite-dimensional control. The relevant
+      modules are included in the source tree. See NOTICE and THIRD_PARTY_NOTICES.md.
+  - id: "https://github.com/lean-dojo/PDEAtlas/tree/c11d50e04cce483dad4da0d43d70e4bbec6150da"
+    relationship: adapts
+    note: "Selected Sobolev, potential and elliptic regularity results and their dependencies."
+  - id: "https://github.com/harfe/fixed-point-theorems-lean4/tree/93a3eed3364281a9dbf9652bb52356a8db65057c"
+    relationship: builds-on
+    note: "The finite-dimensional matching argument uses the incorporated Brouwer theorem."
+  - id: "https://github.com/uda-lab/leray-hopf/tree/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc"
+    relationship: adapts
+    note: "Derivative gluing for the finite-dimensional Galerkin evolution."
+
+status:
+  scope: >-
+    The Palomar comparison covers only the opening theorem of Section 1
+    and Theorems 2.1–2.3, listed in alignment.statements. The seven entries
+    in alignment.library_results are additional audited results in Solution.
+    They cover regional measurements, curl inversion, finite Fourier controls
+    and boundary controllability criteria. The guides distinguish alternate
+    proofs, definitions and implications with explicit hypotheses. The isolated
+    Challenge module contains four intentional statement stubs excluded from
+    the proof counts. No proof imports that module.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: agent
+      models: ["OpenAI GPT-6"]
+      framework: "OpenAI Codex"
+      tool_setup: >-
+        Multiple coding agents developed proofs, integrated supporting lemmas,
+        compared statements, ran Lean and inspected dependencies. Separate
+        source reviews checked the bounded and periodic comparisons.
+      prompting_notes: >-
+        Human direction specified the mathematical source, fidelity goals,
+        the verification steps and priorities for comparison.
+    - method: other
+      models: ["ChatGPT Astra 6.3"]
+      framework: "ChatGPT"
+      tool_setup: >-
+        ChatGPT contributed Lean proofs in chat mode under the direction
+        of the authors.
+  notes: >-
+    The manuscript itself reports AI assistance. Automated systems made
+    substantive contributions to the Lean proofs, tests and documentation.
+    The record of inference costs and model versions is incomplete.
+
+review:
+  status: agent-reviewed
+  reviewers: ["OpenAI Codex, independent source review agents"]
+  notes: >-
+    Source-level cross-checks covered hypotheses, solution classes, controls,
+    quantifiers and observations. Lean builds and transitive axiom checks
+    address proof validity. No human certification or registry review is claimed.
+
+fidelity:
+  divergences: >-
+    Proofs can follow different routes, including order-one Euler returns
+    and a direct argument for the standard positive inlet. Bounded fields use
+    jets and weak Green identities. The comparison against independent wall
+    signals uses a variational endpoint with a harmonic lift. The torus uses
+    real fields represented by complex L² classes, normalized Haar measure
+    and the physical area factor in Sobolev norms. Uniqueness is in the stated
+    energy classes, with periodic pressure uniqueness almost everywhere for
+    each test separately. Some auxiliary claims are implications. The guides
+    describe their premises. A comparison does not certify every step of the
+    informal argument.
+
+alignment:
+  namespace: PlanarControl
+  statements:
+    - source: "Opening theorem"
+      lean: PlanarControl.Bounded.localized_control
+      module: Solution
+      status: proved
+      note: >-
+        In a smooth, bounded, simply connected planar domain, each of two
+        separate scalar controls gives arbitrarily accurate H¹ approximation
+        and exact matching of finitely many observations of the same target.
+        Interior control alone acts in any nonempty open region, with zero
+        normal velocity and vorticity on the wall. Boundary control alone
+        acts on any nonempty relatively open wall portion and leaves the
+        body force unchanged. The spatial profiles are fixed before the
+        viscosity, time, data and target are specified. For each choice of
+        divergence-free tangent L² initial velocity, square-integrable force,
+        divergence-free tangent H¹ target and observations, each problem has
+        its own solution and smooth scalar amplitude. Each amplitude may be
+        confined to any final time window. Continuous linear measurements
+        and local C¹ maps with surjective derivative at the target are allowed.
+    - source: "Theorem 2.1"
+      lean: PlanarControl.Bounded.interior_control
+      module: Solution
+      status: proved
+      note: >-
+        In a smooth, bounded, simply connected planar domain, any closed disk
+        of radius 3a with a > 0 inside the control region fixes an explicit
+        nonzero, smooth, divergence-free three-vortex field W supported
+        there. No boundary control is used. For any positive
+        viscosity and final time, divergence-free tangent L² initial velocity,
+        square-integrable force F and divergence-free tangent H¹ target, one
+        scalar amplitude in F + α(t)W gives arbitrarily close H¹ approximation
+        and exact matching of the prescribed finite observations. These may be
+        continuous linear measurements or a local C¹ map with surjective
+        derivative at the target. Normal velocity and wall vorticity vanish.
+        The smooth control can have compact support in any final time window.
+    - source: "Theorem 2.2"
+      lean: PlanarControl.Bounded.boundary_control
+      module: Solution
+      status: proved
+      note: >-
+        In a smooth, bounded, simply connected planar domain, take smooth
+        unit-mass densities f and g positive on the respective inlet and
+        outlet arcs and zero elsewhere. The arcs have disjoint closures in
+        the accessible boundary portion. For every positive viscosity and
+        time, divergence-free tangent L² initial velocity and square-integrable
+        body force, prescribing normal velocity and vorticity as α(t)(g − f, f)
+        alone steers the flow arbitrarily close in H¹ to any divergence-free
+        tangent H¹ target. The same terminal state exactly
+        matches any prescribed finite family of continuous linear measurements
+        or a local C¹ map with surjective derivative at the target. The body
+        force is unchanged. The smooth amplitude can be confined to any final
+        time window, with zero integral and arbitrarily small primitive.
+        The cumulative signed volume through each arc stays arbitrarily small
+        and returns to zero.
+    - source: "Theorem 2.3"
+      lean: PlanarControl.Flat.periodic_control
+      module: Solution
+      status: proved
+      note: >-
+        On the flat two-dimensional torus, any nonempty open region admits a
+        fixed smooth, divergence-free, mean-zero three-vortex profile W.
+        Every admissible disk and orthogonal frame, including a reflection,
+        gives such a profile. For any positive viscosity and time and each
+        integer r ≥ 0, take a divergence-free L² initial velocity and an
+        external force square-integrable in time in the Sobolev
+        space of order max(1,r) − 1. One smooth amplitude multiplying W,
+        supported in any prescribed final time window, gives arbitrarily
+        accurate H^r approximation and exact matching of
+        finitely many observations for every divergence-free H^r target whose
+        mean equals the initial mean plus the time integral of the force mean.
+        Continuous linear measurements are unrestricted. A local C¹ map must
+        have surjective derivative on mean-zero variations at the target.
+  library_results:
+    - source: "Remark 1.1, regional measurements"
+      lean: PlanarControl.Bounded.regional_observations
+      module: Solution
+      status: proved
+      note: >-
+        Regional mean velocity is a continuous linear observation on the
+        divergence-free tangent H¹ velocity space of a smooth, bounded,
+        simply connected planar domain. It requires no rank assumption.
+        Finite combinations of regional kinetic energy, enstrophy and mean
+        velocity are smooth, even for overlapping regions. If their joint
+        derivative at the target is onto, the bounded-domain control theorems
+        give H¹ approximation and exact matching of those target readings
+        with interior control alone or boundary control alone.
+    - source: "Lemma 3.1, tangent velocities"
+      lean: PlanarControl.Bounded.curl_inversion
+      module: Solution
+      status: proved
+      note: >-
+        In a smooth, bounded, simply connected planar domain, curl is a
+        continuous linear isomorphism from divergence-free H¹ velocities
+        with zero normal trace onto scalar L². Its continuous inverse
+        converts L² approximation of vorticity into H¹ approximation of
+        velocity. Velocities reconstructed from smooth vorticities compactly
+        supported in the interior are dense in this velocity space.
+    - source: "Corollary 6.4, equivalence of (i) and (iii)"
+      lean: PlanarControl.Flat.fourier_control
+      module: Solution
+      status: proved
+      note: >-
+        On the flat two-dimensional torus, take a finite symmetric set of
+        nonzero integer frequencies. Independent smooth sine and cosine
+        controls give H^r approximation for every integer r ≥ 0 with exact
+        matching of finitely many observations if and only if the frequencies
+        generate the full integer lattice and include two different lengths.
+        The target mean must equal the initial mean plus the time integral
+        of the force mean. Continuous linear observations need no rank
+        condition. For local C¹ observations the derivative at the target
+        must be onto on mean-zero variations.
+    - source: "Theorem 7.1, reflection criterion"
+      lean: PlanarControl.Bounded.reflection_criterion
+      module: Solution
+      status: proved
+      note: >-
+        On a smooth, bounded, simply connected planar domain, let f and g be
+        smooth unit-mass inlet and outlet densities and φ a smooth vorticity
+        profile vanishing off the inlet. Assume φ f′ is nonzero somewhere
+        in inlet arclength. A single boundary input α(t)(g − f, φ) gives
+        both forms of controllability exactly when no line reflection
+        preserves the domain and g − f while reversing φ. For individual
+        data it gives H¹ approximation with exact matching of finitely many
+        continuous linear measurements or a local C¹ map with surjective
+        derivative at the target. For initial L² balls and compact sets of
+        forces and targets it gives uniform H¹ approximation by controls
+        depending continuously on the target alone. This criterion is also
+        equivalent to local saturation by independent inlet vorticity profiles
+        and, separately, to a test from rest. With zero force, some input of
+        zero integral must produce a terminal velocity with nonzero pairing
+        against the tangent field of curl one.
+    - source: "Corollary 7.2, integral criterion"
+      lean: PlanarControl.Bounded.integral_criterion
+      module: Solution
+      status: proved
+      note: >-
+        For a smooth unit-mass inlet density f and a smooth inlet vorticity
+        profile φ, let s be arclength from one end of the inlet of length L.
+        If the integral of (s − L/2)f′(s)φ(s) from 0 to L is nonzero, the
+        single boundary input α(t)(g − f, φ) works for every admissible
+        outlet density g and every placement in a smooth, bounded, simply
+        connected planar domain. For individual data it gives H¹ approximation
+        and exact matching of finitely many continuous linear observations
+        or a local C¹ map with surjective derivative at the target. Controls
+        depending continuously on the target alone give uniform approximation
+        on initial L² balls and compact sets of forces and targets. The
+        moment condition also rules out a reflection preserving the domain
+        and g − f while reversing φ, implies local saturation and permits a
+        nonzero response from rest against the field of curl one.
+    - source: "Corollary 7.2, open and dense sets of profiles"
+      lean: PlanarControl.Bounded.generic_moment
+      module: Solution
+      status: proved
+      note: >-
+        On fixed inlet and outlet arcs, take smooth unit-mass densities f
+        and g and a smooth inlet vorticity profile φ. The integral of
+        (s − L/2)f′(s)φ(s) over inlet arclength 0 to L is nonzero on an
+        open dense set in the relative smooth topology. This holds jointly,
+        with f fixed, with both densities fixed, and with nonzero φ fixed
+        even when g is also fixed. In smooth, bounded, simply connected
+        planar domains this test suffices for H¹ approximation by the
+        boundary input α(t)(g − f, φ) alone. For individual data one can
+        also match finitely many continuous linear observations or a local C¹
+        map with surjective derivative at the target exactly. Uniform
+        approximation holds on initial L² balls and compact sets of forces
+        and targets.
+    - source: "Corollary 7.4, fixed linear combinations"
+      lean: PlanarControl.Bounded.fixed_combination
+      module: Solution
+      status: proved
+      note: >-
+        In a smooth, bounded, simply connected planar domain take smooth
+        unit-mass inlet and outlet densities f and g. Let q be smooth,
+        vanish off their arcs and have integral zero. Assume R = q/(g − f)
+        is bounded on both open arcs and strictly monotone on the inlet.
+        A constant λ is admissible when λ + R has one strict sign throughout
+        both arcs. For each nonzero smooth inlet vorticity profile φ, the
+        single boundary control α(t)(q + λ(g − f), φ) works for all but at
+        most one admissible λ. A working λ exists. Outside one countable
+        exceptional set, each admissible λ works for every such φ.
+        For individual data it gives H¹ approximation with exact matching of
+        finitely many continuous linear observations or a local C¹ map with
+        surjective derivative at the target. Controls depending continuously
+        on the target alone give uniform H¹ approximation on initial L² balls
+        and compact sets of forces and targets.
+acknowledgements: >-
+  Lean, Mathlib and the libraries identified in NOTICE and
+  THIRD_PARTY_NOTICES.md. The workflow credits appear in the scope notes.

@@ -1,0 +1,18 @@
+.lake/
+.DS_Store
+__pycache__/
+*.pyc
+
+# Include the cited PDF only. Keep TeX sources, drafts and build products local.
+*.tex
+*.pdf
+!/manuscript/One_Profile_Control.pdf
+*.bib
+*.bbl
+*.aux
+*.synctex.gz
+*.bundle
+*.zip
+!/docs/boundary-control.zip
+*.log
+/handoff/
