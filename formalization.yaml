@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
 version: "v0.4"
 project:
-  name: "Localised control of planar Navier–Stokes flows by one scalar input"
+  name: "Localised one-dimensional interior or boundary controls for the incompressible Navier–Stokes system"
   description: >-
     A single smooth scalar control can steer a planar Navier–Stokes flow
     arbitrarily close to a target in H¹ and match finitely many measurements
@@ -37,6 +37,7 @@ classification:
 sources:
   - title: "Localised one-dimensional interior or boundary controls for the incompressible Navier–Stokes system"
     type: paper
+    id: "hexagon:2612.10934v1"
     authors:
       - "Vahagn Nersesyan"
       - "Manuel Rissel"

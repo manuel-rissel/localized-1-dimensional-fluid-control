@@ -3,7 +3,7 @@
 [![Build and verify](https://github.com/manuel-rissel/localized-1-dimensional-fluid-control/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/manuel-rissel/localized-1-dimensional-fluid-control/actions/workflows/check.yml)
 [![Comparators](https://github.com/manuel-rissel/localized-1-dimensional-fluid-control/actions/workflows/comparators.yml/badge.svg?branch=main)](https://github.com/manuel-rissel/localized-1-dimensional-fluid-control/actions/workflows/comparators.yml)
 
-This repository contains the [paper](manuscript/One_Profile_Control.pdf) and a Lean 4 formalization of its four main theorems and other results using Mathlib.
+This repository contains the [paper](manuscript/One_Profile_Control.pdf) ([Hexagon v1](https://hexagonmath.org/2612.10934v1)) and a Lean 4 formalization of its four main theorems and other results using Mathlib.
 
 The paper presents proposed proofs obtained with ChatGPT Astra 6.3 in chat mode. Vahagn Nersesyan and Manuel Rissel refined and selected the material over one to two weeks of conversations with the model, then revised it with the help of ChatGPT Astra 6.3 via Codex. Under the authors’ direction, ChatGPT Astra 6.3 wrote the Lean code with contributions from Codex. Most of this work has not yet been refereed by human mathematicians.
 
